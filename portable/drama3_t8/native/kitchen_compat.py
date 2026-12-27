@@ -129,7 +129,10 @@ def _with_exact_export(function):
         'flash_attention_decode_gqa': ('q', 'k', 'v', 'kv_lengths', 'return_lse', 'causal'),
         'flash_attention_decode_tree_merge': ('out', 'lse', 'q', 'k', 'v', 'mask', 'merged'),
     }.get(function.__name__)
-    if (expected is None or tuple(inspect.signature(function).parameters) != expected
+    parameters = tuple(inspect.signature(function).parameters.values())
+    # Newer Kitchen releases append optional parameters (0.2.45 adds `window`).
+    if (expected is None or tuple(item.name for item in parameters[:len(expected)]) != expected
+            or any(item.default is item.empty for item in parameters[len(expected):])
             or function.__closure__ or '_wrap_for_dlpack' not in function.__code__.co_names
             or not hasattr(getattr(backend, '_C', None), function.__name__)):
         raise RuntimeError('Unsupported ComfyKitchen CUDA attention export contract; '

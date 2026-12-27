@@ -112,6 +112,28 @@ def test_private_wrapper_retains_official_code_backend_and_globals():
     assert not compat._exports
 
 
+@pytest.mark.parametrize('signature, accepted', [
+    # comfy-kitchen 0.2.45 appends `window: int = 0` to the GQA wrapper.
+    ('q, k, v, kv_lengths, return_lse=False, causal=True, window=0', True),
+    ('q, k, v, kv_lengths, return_lse, causal, window', False),
+])
+def test_appended_wrapper_parameters_must_be_optional(signature, accepted):
+    source = f'''def flash_attention_decode_gqa({signature}):
+    return _cuda_backend._C.flash_attention_decode_gqa(_cuda_backend._wrap_for_dlpack(q))
+'''
+    backend = types.SimpleNamespace(_C=types.SimpleNamespace(flash_attention_decode_gqa=len),
+                                    _wrap_for_dlpack=lambda tensor: tensor)
+    namespace = dict(_cuda_backend=backend, _hip_backend=None)
+    exec(source, namespace)
+    official = namespace['flash_attention_decode_gqa']
+    if accepted:
+        local = compat._with_exact_export(official)
+        assert local.__code__ is official.__code__ and local.__defaults__ == official.__defaults__
+    else:
+        with pytest.raises(RuntimeError, match='Unsupported ComfyKitchen CUDA attention export contract'):
+            compat._with_exact_export(official)
+
+
 def test_unknown_cuda_wrapper_contract_is_explicitly_rejected():
     def changed(q, k, v, kv_lengths):
         return q

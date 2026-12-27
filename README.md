@@ -22,6 +22,12 @@ DRAMA supports native reference-voice conditioning without training. Reference q
 
 Studio enables one automatic retry for silent repetition or empty output by default; you can disable it, and saved explicit project settings are preserved. Set `opening_retries=1` in ComfyUI to enable recovery, or `0` to disable it; existing workflow settings remain intact. A stalled opening or later segment can retry before audio is delivered, using the same prompt/references and the next seed, with attempt records retained. Scene stall windows reset at line separators. Already delivered live audio is never replayed automatically; an exhausted retry remains an error rather than an accepted partial take.
 
+## New in 0.3.5
+
+- **Current ComfyUI compatibility:** CUDA attention works again with comfy-kitchen 0.2.45, which added an optional `window` argument. Earlier versions stopped with `Unsupported ComfyKitchen CUDA attention export contract`. Wrappers with unknown required arguments are still rejected.
+
+This is a ComfyUI node update. The portable Studio ships its own comfy-kitchen and does not need it.
+
 ## New in 0.3.4
 
 - **Trash management:** Clear one entry, selected entries or the entire visible list, with record counts. Cleared items stay hidden and cannot be restored from Trash. Audio and pinned project references remain intact; clearing records does not free disk space.
